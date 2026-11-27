@@ -61,5 +61,16 @@ function patchEffectsPeer(packageName) {
   console.log(`[patch-github-templates] ${packageName}: effects → peerDependency`);
 }
 
+/** Auto-patch every `@eventlab/template-*` that still ships `file:../effects`. */
+function patchAllTemplateEffectsPeers() {
+  const hostPkg = JSON.parse(
+    fs.readFileSync(path.join(hostRoot, 'package.json'), 'utf8'),
+  );
+  const deps = { ...hostPkg.dependencies, ...hostPkg.devDependencies };
+  for (const name of Object.keys(deps)) {
+    if (name.startsWith('@eventlab/template-')) patchEffectsPeer(name);
+  }
+}
+
 patchWeddingModern();
-patchEffectsPeer('@eventlab/template-wedding-template-1');
+patchAllTemplateEffectsPeers();

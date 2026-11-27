@@ -1,14 +1,20 @@
 [
   {
+    "id": "wedding-basic",
+    "name": "Wedding Basic",
+    "description": "",
+    "packageName": "@eventlab/template-wedding-basic"
+  },
+  {
     "id": "wedding-invite-modern",
     "name": "Wedding Invite Modern",
-    "description": "",
+    "description": "slots.schema.json uses admin data shape under `data` (type/labelVi/required/enabled/value). sample.json is the flat value map for package demos.",
     "packageName": "@eventlab/template-wedding-invite-modern"
   },
   {
     "id": "wedding-invite2",
     "name": "Wedding Invite 2",
-    "description": "",
+    "description": "slots.schema.json uses admin data shape (type/labelVi/required/enabled/value) under `data` — import via Template → Import schema.",
     "packageName": "@eventlab/template-wedding-invite2"
   },
   {
@@ -24,9 +30,9 @@
     "packageName": "@eventlab/template-wedding-modern"
   },
   {
-    "id": "wedding-template-1",
+    "id": "wedding-nhung-hy",
     "name": "Nhung Hỷ — Song hỷ nhung đỏ",
     "description": "Truyền thống Á Đông: phong bì đỏ dấu sáp, cửa vàng 囍, ấn triện hai họ, quạt ảnh và phong bao lì xì mừng cưới.",
-    "packageName": "@eventlab/template-wedding-template-1"
+    "packageName": "@eventlab/template-wedding-nhung-hy"
   }
 ]
