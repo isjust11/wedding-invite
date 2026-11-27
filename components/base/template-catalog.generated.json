@@ -1,0 +1,32 @@
+[
+  {
+    "id": "wedding-invite-modern",
+    "name": "Wedding Invite Modern",
+    "description": "",
+    "packageName": "@eventlab/template-wedding-invite-modern"
+  },
+  {
+    "id": "wedding-invite2",
+    "name": "Wedding Invite 2",
+    "description": "",
+    "packageName": "@eventlab/template-wedding-invite2"
+  },
+  {
+    "id": "wedding-love-journey",
+    "name": "Love Journey",
+    "description": "",
+    "packageName": "@eventlab/template-wedding-love-journey"
+  },
+  {
+    "id": "wedding-modern",
+    "name": "Wedding Modern",
+    "description": "",
+    "packageName": "@eventlab/template-wedding-modern"
+  },
+  {
+    "id": "wedding-template-1",
+    "name": "Nhung Hỷ — Song hỷ nhung đỏ",
+    "description": "Truyền thống Á Đông: phong bì đỏ dấu sáp, cửa vàng 囍, ấn triện hai họ, quạt ảnh và phong bao lì xì mừng cưới.",
+    "packageName": "@eventlab/template-wedding-template-1"
+  }
+]

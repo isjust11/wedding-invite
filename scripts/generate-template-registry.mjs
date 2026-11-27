@@ -1,0 +1,226 @@
+/**
+ * Scans host package.json for `@eventlab/template-*` deps, reads each
+ * `eventlab.template.json` (id = Nest slug), and writes:
+ *   - components/base/template-registry.generated.tsx
+ *   - components/base/template-packages.generated.json
+ *   - components/base/template-catalog.generated.json (home page list)
+ *
+ * Supports `file:` and `github:` / `git+…` install sources the same way:
+ * resolve via node_modules after `npm install`, with `file:` path fallback.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const hostRoot = path.resolve(__dirname, '..');
+const require = createRequire(path.join(hostRoot, 'package.json'));
+
+const PREFIX = '@eventlab/template-';
+const OUT_REGISTRY = path.join(
+  hostRoot,
+  'components/base/template-registry.generated.tsx'
+);
+const OUT_PACKAGES = path.join(
+  hostRoot,
+  'components/base/template-packages.generated.json'
+);
+const OUT_CATALOG = path.join(
+  hostRoot,
+  'components/base/template-catalog.generated.json'
+);
+
+function readJson(filePath) {
+  return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+}
+
+function packageIdFromName(packageName) {
+  if (!packageName.startsWith(PREFIX)) return null;
+  return packageName.slice(PREFIX.length);
+}
+
+function tryReadMeta(dir) {
+  const metaPath = path.join(dir, 'eventlab.template.json');
+  if (!fs.existsSync(metaPath)) return null;
+  const meta = readJson(metaPath);
+  if (!meta?.id || typeof meta.id !== 'string') {
+    throw new Error(`${metaPath}: missing string "id"`);
+  }
+  return meta;
+}
+
+function packageRootFromEntry(entryFile, packageName) {
+  let dir = path.dirname(entryFile);
+  for (let i = 0; i < 8; i++) {
+    const pkgPath = path.join(dir, 'package.json');
+    if (fs.existsSync(pkgPath)) {
+      try {
+        if (readJson(pkgPath).name === packageName) return dir;
+      } catch {
+        // ignore malformed package.json while walking up
+      }
+    }
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return null;
+}
+
+function resolvePackageDir(packageName, versionSpec) {
+  // 1) Prefer scanning node_modules roots — `exports` often blocks ./package.json
+  const searchRoots = require.resolve.paths(packageName) || [];
+  for (const root of searchRoots) {
+    const abs = path.join(root, ...packageName.split('/'));
+    if (fs.existsSync(path.join(abs, 'package.json'))) return abs;
+  }
+
+  // 2) Resolve package entry then walk up to matching package.json
+  try {
+    const entry = require.resolve(packageName);
+    const root = packageRootFromEntry(entry, packageName);
+    if (root) return root;
+  } catch {
+    // continue
+  }
+
+  // 3) file: relative to host (works before link / when nested stub)
+  if (typeof versionSpec === 'string' && versionSpec.startsWith('file:')) {
+    const rel = versionSpec.slice('file:'.length);
+    const abs = path.resolve(hostRoot, rel);
+    if (fs.existsSync(path.join(abs, 'package.json'))) return abs;
+  }
+
+  return null;
+}
+
+function collectTemplates() {
+  const pkg = readJson(path.join(hostRoot, 'package.json'));
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+  const entries = [];
+
+  for (const [packageName, versionSpec] of Object.entries(deps)) {
+    if (!packageName.startsWith(PREFIX)) continue;
+
+    const dir = resolvePackageDir(packageName, versionSpec);
+    if (!dir) {
+      console.warn(
+        `[generate-template-registry] skip ${packageName} (${versionSpec}) — not installed. Run npm install.`
+      );
+      continue;
+    }
+
+    const meta = tryReadMeta(dir);
+    const id = meta?.id ?? packageIdFromName(packageName);
+    if (!id) {
+      throw new Error(`Cannot derive template id for ${packageName}`);
+    }
+
+    if (meta && meta.id !== packageIdFromName(packageName)) {
+      // allow explicit id ≠ name suffix, but warn via comment in output only
+    }
+
+    entries.push({
+      id,
+      packageName,
+      name: meta?.name ?? id,
+      description: meta?.description ?? meta?.notes ?? '',
+      dir,
+      hasMeta: Boolean(meta),
+    });
+  }
+
+  entries.sort((a, b) => a.id.localeCompare(b.id));
+
+  const seen = new Map();
+  for (const e of entries) {
+    if (seen.has(e.id)) {
+      throw new Error(
+        `Duplicate template id "${e.id}": ${seen.get(e.id)} and ${e.packageName}`
+      );
+    }
+    seen.set(e.id, e.packageName);
+  }
+
+  return entries;
+}
+
+function writeRegistry(entries) {
+  const imports = entries
+    .map((e, i) => `import Pkg${i} from '${e.packageName}';`)
+    .join('\n');
+
+  const mapLines = entries
+    .map(
+      (e, i) =>
+        `  '${e.id}': Pkg${i} as ComponentType<TemplateComponentProps>,`
+    )
+    .join('\n');
+
+  const catalog = entries
+    .map(
+      (e) =>
+        ` * - ${e.id} ← ${e.packageName}${e.hasMeta ? '' : ' (id from package name; add eventlab.template.json)'}`
+    )
+    .join('\n');
+
+  const body = `'use client';
+
+/* AUTO-GENERATED by scripts/generate-template-registry.mjs — do not edit */
+import type { ComponentType } from 'react';
+${imports}
+
+export type TemplateComponentProps = {
+  data: Record<string, unknown>;
+  eventSlug?: string;
+};
+
+/**
+ * Nest templates.slug (= payload.templateId) → package default export.
+ *
+${catalog || ' * (no @eventlab/template-* dependencies)'}
+ */
+export const TEMPLATE_REGISTRY: Record<
+  string,
+  ComponentType<TemplateComponentProps>
+> = {
+${mapLines}
+};
+
+export function resolveTemplate(
+  templateId: string
+): ComponentType<TemplateComponentProps> | null {
+  return TEMPLATE_REGISTRY[templateId] ?? null;
+}
+`;
+
+  fs.mkdirSync(path.dirname(OUT_REGISTRY), { recursive: true });
+  fs.writeFileSync(OUT_REGISTRY, body, 'utf8');
+}
+
+function writePackagesJson(entries) {
+  const packages = entries.map((e) => e.packageName);
+  fs.writeFileSync(OUT_PACKAGES, `${JSON.stringify(packages, null, 2)}\n`, 'utf8');
+}
+
+function writeCatalogJson(entries) {
+  const catalog = entries.map(({ id, name, description, packageName }) => ({
+    id,
+    name,
+    description,
+    packageName,
+  }));
+  fs.writeFileSync(OUT_CATALOG, `${JSON.stringify(catalog, null, 2)}\n`, 'utf8');
+}
+
+const entries = collectTemplates();
+writeRegistry(entries);
+writePackagesJson(entries);
+writeCatalogJson(entries);
+
+console.log(
+  `[generate-template-registry] ${entries.length} template(s): ${entries
+    .map((e) => e.id)
+    .join(', ') || '(none)'}`
+);

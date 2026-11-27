@@ -1,0 +1,45 @@
+{
+  "name": "wedding-invitation",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "generate:templates": "node scripts/generate-template-registry.mjs",
+    "postinstall": "node scripts/patch-github-templates.mjs",
+    "predev": "npm run generate:templates",
+    "prebuild": "npm run generate:templates",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint"
+  },
+  "dependencies": {
+    "@eventlab/template-wedding-basic": "file:../wedding-basic",
+    "@eventlab/template-wedding-invite-modern": "file:../wedding-invite-modern",
+    "@eventlab/template-wedding-invite2": "file:../wedding-invite2",
+    "@eventlab/template-wedding-love-journey": "file:../wedding-love-journey",
+    "@eventlab/template-wedding-template-1": "github:isjust11/wedding-template-1#main",
+    "@eventlab/template-wedding-modern": "github:isjust11/wedding-moderm#main",
+    "@eventlab/effects": "file:../effects",
+    "@jridgewell/gen-mapping": "^0.3.13",
+    "@supabase/supabase-js": "^2.47.10",
+    "@types/canvas-confetti": "^1.9.0",
+    "canvas-confetti": "^1.9.4",
+    "framer-motion": "^11.15.0",
+    "next": "15.5.23",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "yet-another-react-lightbox": "^3.27.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3.3.3",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.6",
+    "@types/react-dom": "^19.0.2",
+    "autoprefixer": "^10.4.23",
+    "eslint": "^9.18.0",
+    "eslint-config-next": "^15.1.3",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.17",
+    "typescript": "5.9.3"
+  }
+}
