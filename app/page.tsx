@@ -17,6 +17,9 @@ export const metadata: Metadata = {
   description: 'Danh sách mẫu thiệp mời trực tuyến của EventLab',
 };
 
+/** Allow soft back-navigation to reuse this page without re-hitting Nest for every card. */
+export const revalidate = 60;
+
 const EVENTLAB_API = (
   process.env.EVENTLAB_API_URL ||
   process.env.NEXT_PUBLIC_EVENTLAB_API_URL ||
@@ -28,7 +31,7 @@ async function isOnEventLab(id: string): Promise<boolean> {
   try {
     const res = await fetch(
       `${EVENTLAB_API}/public/templates/slug/${encodeURIComponent(id)}/demo`,
-      { cache: 'no-store', signal: AbortSignal.timeout(2500) }
+      { next: { revalidate: 60 }, signal: AbortSignal.timeout(2500) }
     );
     return res.ok;
   } catch {
