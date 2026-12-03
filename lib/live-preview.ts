@@ -9,6 +9,9 @@ export const LIVE_PREVIEW_MSG = {
   UPDATE: 'eventlab:live-preview',
   READY: 'eventlab:preview-ready',
   REQUEST: 'eventlab:preview-request',
+  CAPTURE: 'eventlab:preview-capture',
+  CAPTURE_ACK: 'eventlab:preview-capture-ack',
+  CAPTURE_RESULT: 'eventlab:preview-capture-result',
 } as const;
 
 export type LivePreviewPayload = {
@@ -31,6 +34,31 @@ export function isLivePreviewUpdate(
   );
 }
 
+export function isLivePreviewCapture(data: unknown): boolean {
+  if (!data || typeof data !== 'object') return false;
+  const msg = data as Record<string, unknown>;
+  return (
+    msg.source === LIVE_PREVIEW_SOURCE_ADMIN &&
+    msg.type === LIVE_PREVIEW_MSG.CAPTURE
+  );
+}
+
 export function buildReadyMessage() {
   return { source: LIVE_PREVIEW_SOURCE_HOST, type: LIVE_PREVIEW_MSG.READY };
+}
+
+export function buildCaptureAckMessage() {
+  return { source: LIVE_PREVIEW_SOURCE_HOST, type: LIVE_PREVIEW_MSG.CAPTURE_ACK };
+}
+
+export function buildCaptureResultMessage(
+  dataUrl: string | null,
+  error?: string,
+) {
+  return {
+    source: LIVE_PREVIEW_SOURCE_HOST,
+    type: LIVE_PREVIEW_MSG.CAPTURE_RESULT,
+    dataUrl,
+    error: error || null,
+  };
 }

@@ -1,9 +1,33 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import BaseTemplateRenderer from '@/components/base/BaseTemplateRenderer';
+import { capturePreviewDataUrl } from '@/lib/capture-preview';
 import type { EventInvitePayload } from '@/lib/events-store';
-import { buildReadyMessage, isLivePreviewUpdate } from '@/lib/live-preview';
+import {
+  buildCaptureAckMessage,
+  buildCaptureResultMessage,
+  buildReadyMessage,
+  isLivePreviewCapture,
+  isLivePreviewUpdate,
+} from '@/lib/live-preview';
+
+const CAPTURE_HARD_TIMEOUT_MS = 12000;
+const GATE_WAIT_SELECTOR =
+  '.nh-gate, .elm-doorgate, [data-envelope-gate], [data-invite-gate], .fixed.inset-0.z-50';
+
+function sleep(ms: number) {
+  return new Promise<void>((r) => setTimeout(r, ms));
+}
+
+async function waitForGate(timeoutMs = 2000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (document.querySelector(GATE_WAIT_SELECTOR)) return true;
+    await sleep(50);
+  }
+  return !!document.querySelector(GATE_WAIT_SELECTOR);
+}
 
 /**
  * Live preview target for Admin `LivePreviewPanel` (iframe → `/preview`).
@@ -11,12 +35,35 @@ import { buildReadyMessage, isLivePreviewUpdate } from '@/lib/live-preview';
  */
 export default function PreviewPage() {
   const [payload, setPayload] = useState<EventInvitePayload | null>(null);
+  /** Bump to remount template so envelope/gate is shown again for cover capture. */
+  const [mountKey, setMountKey] = useState(0);
+  const pendingCaptureRef = useRef(false);
+  const captureLockRef = useRef(false);
 
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('el-hide-scrollbar');
 
+    const postToParent = (message: unknown) => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(message, '*');
+      }
+    };
+
+    const replyCapture = (dataUrl: string | null, error?: string) => {
+      postToParent(buildCaptureResultMessage(dataUrl, error));
+    };
+
     const onMessage = (event: MessageEvent) => {
+      if (isLivePreviewCapture(event.data)) {
+        postToParent(buildCaptureAckMessage());
+        if (captureLockRef.current) return;
+        captureLockRef.current = true;
+        pendingCaptureRef.current = true;
+        // Remount so templates reset `opened` and show the cover/gate again.
+        setMountKey((k) => k + 1);
+        return;
+      }
       if (!isLivePreviewUpdate(event.data)) return;
       const p = event.data.payload;
       const data = { ...(p.data || {}) } as Record<string, unknown>;
@@ -33,6 +80,8 @@ export default function PreviewPage() {
       })) {
         if (!(key in theme)) theme[key] = on;
       }
+      // Cover capture needs the gate — force envelope on for preview.
+      theme.effectEnvelope = true;
       data.theme = theme;
       setPayload({
         templateId: p.templateId as EventInvitePayload['templateId'],
@@ -43,15 +92,64 @@ export default function PreviewPage() {
     };
 
     window.addEventListener('message', onMessage);
-    // Tell Admin we're listening so it can push the current draft.
-    if (window.parent && window.parent !== window) {
-      window.parent.postMessage(buildReadyMessage(), '*');
-    }
+    postToParent(buildReadyMessage());
     return () => {
       root.classList.remove('el-hide-scrollbar');
       window.removeEventListener('message', onMessage);
     };
   }, []);
+
+  useEffect(() => {
+    if (!pendingCaptureRef.current || !payload) return;
+    pendingCaptureRef.current = false;
+
+    let settled = false;
+    const hardTimer = window.setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      captureLockRef.current = false;
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(
+          buildCaptureResultMessage(
+            null,
+            'Capture treo trên Host (html-to-image quá lâu / DOM quá lớn)',
+          ),
+          '*',
+        );
+      }
+    }, CAPTURE_HARD_TIMEOUT_MS);
+
+    void (async () => {
+      try {
+        // Let React paint the remounted gate before snapshot.
+        await sleep(120);
+        await waitForGate();
+        await sleep(80);
+        const dataUrl = await capturePreviewDataUrl();
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(hardTimer);
+        captureLockRef.current = false;
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(buildCaptureResultMessage(dataUrl), '*');
+        }
+      } catch (err) {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(hardTimer);
+        captureLockRef.current = false;
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(
+            buildCaptureResultMessage(
+              null,
+              err instanceof Error ? err.message : 'Capture failed',
+            ),
+            '*',
+          );
+        }
+      }
+    })();
+  }, [mountKey, payload]);
 
   if (!payload) {
     return (
@@ -64,5 +162,9 @@ export default function PreviewPage() {
     );
   }
 
-  return <BaseTemplateRenderer payload={payload} />;
+  return (
+    <div id="el-preview-capture">
+      <BaseTemplateRenderer key={mountKey} payload={payload} />
+    </div>
+  );
 }
