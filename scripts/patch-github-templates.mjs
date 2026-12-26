@@ -32,10 +32,31 @@ function patchWeddingModern() {
   const file = path.join(dir, 'src', 'Envelope.tsx');
   if (!fs.existsSync(file)) return;
   const before = fs.readFileSync(file, 'utf8');
-  const after = before.replace(
+  let after = before.replace(
     /confettiRef\.current = mod\.default;/,
     'confettiRef.current = mod.default as ConfettiFn;',
   );
+  if (!after.includes('audio.pause()')) {
+    after = after.replace(
+      `  }, [effects.confetti]);
+
+  const startMusic = useCallback(() => {`,
+      `  }, [effects.confetti]);
+
+  useEffect(() => {
+    return () => {
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      audioRef.current = null;
+    };
+  }, []);
+
+  const startMusic = useCallback(() => {`,
+    );
+  }
   if (after !== before) {
     fs.writeFileSync(file, after, 'utf8');
     console.log('[patch-github-templates] patched @eventlab/template-wedding-modern Envelope.tsx');

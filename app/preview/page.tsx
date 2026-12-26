@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { stopAllInviteMusic } from '@eventlab/effects';
 import BaseTemplateRenderer from '@/components/base/BaseTemplateRenderer';
 import { capturePreviewDataUrl } from '@/lib/capture-preview';
 import type { EventInvitePayload } from '@/lib/events-store';
@@ -94,10 +95,13 @@ export default function PreviewPage() {
     window.addEventListener('message', onMessage);
     postToParent(buildReadyMessage());
     return () => {
+      stopAllInviteMusic();
       root.classList.remove('el-hide-scrollbar');
       window.removeEventListener('message', onMessage);
     };
   }, []);
+
+  useEffect(() => () => stopAllInviteMusic(), [payload?.templateId]);
 
   useEffect(() => {
     if (!pendingCaptureRef.current || !payload) return;

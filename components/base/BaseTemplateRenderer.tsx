@@ -32,5 +32,5 @@ export default function BaseTemplateRenderer({
     );
   }
 
-  return <Template data={payload.data} eventSlug={payload.slug} />;
+  return <Template key={payload.templateId} data={payload.data} eventSlug={payload.slug} />;
 }
