@@ -17,7 +17,7 @@ export type TemplateComponentProps = {
 /**
  * Nest templates.slug (= payload.templateId) → package default export.
  *
- * - wedding-basic ← @eventlab/template-wedding-basic
+ * - wedding-basic ← @eventlab/template-wedding-basic (id from package name; add eventlab.template.json)
  * - wedding-invite-modern ← @eventlab/template-wedding-invite-modern
  * - wedding-invite2 ← @eventlab/template-wedding-invite2
  * - wedding-love-journey ← @eventlab/template-wedding-love-journey

@@ -1,20 +1,20 @@
 [
   {
     "id": "wedding-basic",
-    "name": "Wedding Basic",
+    "name": "wedding-basic",
     "description": "",
     "packageName": "@eventlab/template-wedding-basic"
   },
   {
     "id": "wedding-invite-modern",
     "name": "Wedding Invite Modern",
-    "description": "slots.schema.json uses admin data shape under `data` (type/labelVi/required/enabled/value). sample.json is the flat value map for package demos.",
+    "description": "",
     "packageName": "@eventlab/template-wedding-invite-modern"
   },
   {
     "id": "wedding-invite2",
     "name": "Wedding Invite 2",
-    "description": "slots.schema.json uses admin data shape (type/labelVi/required/enabled/value) under `data` — import via Template → Import schema.",
+    "description": "",
     "packageName": "@eventlab/template-wedding-invite2"
   },
   {

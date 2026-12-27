@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { stopAllInviteMusic } from '@eventlab/effects';
 import BaseTemplateRenderer from '@/components/base/BaseTemplateRenderer';
+import { stopAllInviteMusic, trackInviteMusic } from '@/lib/invite-music';
 import { capturePreviewDataUrl } from '@/lib/capture-preview';
 import type { EventInvitePayload } from '@/lib/events-store';
 import {
@@ -94,8 +94,9 @@ export default function PreviewPage() {
 
     window.addEventListener('message', onMessage);
     postToParent(buildReadyMessage());
+    const stopTracking = trackInviteMusic();
     return () => {
-      stopAllInviteMusic();
+      stopTracking();
       root.classList.remove('el-hide-scrollbar');
       window.removeEventListener('message', onMessage);
     };

@@ -7,8 +7,8 @@ import {
   fetchTemplateDemo,
 } from '@/lib/events-api';
 import type { EventInvitePayload } from '@/lib/events-store';
-import { stopAllInviteMusic } from '@eventlab/effects';
 import BaseTemplateRenderer from '@/components/base/BaseTemplateRenderer';
+import { trackInviteMusic } from '@/lib/invite-music';
 
 type Status =
   | { kind: 'loading' }
@@ -42,7 +42,7 @@ export default function BaseTemplateHost({
     return () => root.classList.remove('el-hide-scrollbar');
   }, [source]);
 
-  useEffect(() => () => stopAllInviteMusic(), []);
+  useEffect(() => trackInviteMusic(), []);
 
   useEffect(() => {
     let cancelled = false;
